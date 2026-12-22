@@ -131,6 +131,23 @@ async def test_formdata_field_name_is_not_quoted(
     assert b'name="email 1"' in buf
 
 
+async def test_formdata_multipart_non_ascii_field_name(
+    aiohttp_client: AiohttpClient,
+) -> None:
+    async def handler(request: web.Request) -> web.Response:
+        assert request.content_type == "multipart/form-data"
+        return web.json_response(dict(await request.post()))
+
+    app = web.Application()
+    app.add_routes([web.post("/", handler)])
+    client = await aiohttp_client(app)
+
+    form = FormData({"prénom": "Zoé", "日本": "x"}, default_to_multipart=True)
+    async with client.post("/", data=form) as resp:
+        assert resp.status == 200
+        assert await resp.json() == {"prénom": "Zoé", "日本": "x"}
+
+
 async def test_formdata_is_reusable(aiohttp_client: AiohttpClient) -> None:
     async def handler(request: web.Request) -> web.Response:
         return web.Response()

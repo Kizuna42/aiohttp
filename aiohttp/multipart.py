@@ -1298,7 +1298,9 @@ class MultipartWriter(Payload):
             if self._is_form_data:
                 # https://datatracker.ietf.org/doc/html/rfc7578#section-4.2
                 assert CONTENT_DISPOSITION in part.headers
-                assert "name=" in part.headers[CONTENT_DISPOSITION]
+                disposition = part.headers[CONTENT_DISPOSITION]
+                # A name that needs encoding is sent as "name*=" (RFC 2231).
+                assert "name=" in disposition or "name*=" in disposition
 
             await emit(b"--" + self._boundary + b"\r\n")
             await emit(part._binary_headers)
